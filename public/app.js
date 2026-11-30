@@ -96,7 +96,8 @@ function welcome() {
   root.replaceChildren(node('section', 'welcome', art('floppy', 'Floppy con gorro de Papá Noel'),
     node('p', 'lights', '✦ · ✧ · ✦'), node('h1', '', 'La Navidad de Desi'),
     node('p', '', 'Acceso exclusivo para una persona muy especial.'),
-    node('p', '', 'Si no eres Desi, Floppy ya ha sido avisado.'), form));
+    node('p', '', 'Si no eres Desi, Floppy ya ha sido avisado.'), form,
+    button('Sonido', openAudio, 'link')));
 }
 
 function countdown(at) {
@@ -262,6 +263,18 @@ function renderDay(content, version, data) {
     }
   } else if (!data.completed) activity.append(button('Guardar mi cupón', () => finish(null), 'primary'));
   if (data.completed) renderResult(result, data, false, data.answer);
+  if (Array.isArray(data.tracks)) {
+    const tracks = node('ul');
+    for (const track of data.tracks) {
+      let url;
+      try { url = new URL(track.url); } catch { continue; }
+      if (url.protocol !== 'https:' || !['open.spotify.com', 'www.youtube.com'].includes(url.hostname)) continue;
+      const link = node('a', '', track.title + ' · ' + (url.hostname === 'open.spotify.com' ? 'Spotify' : 'YouTube'));
+      link.href = url.href;
+      tracks.append(node('li', '', link));
+    }
+    if (tracks.childElementCount) content.append(node('aside', 'file', node('h3', '', 'Ponle música'), tracks));
+  }
 }
 
 function renderResult(target, data, celebrate, answer) {
