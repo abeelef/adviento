@@ -1,0 +1,16 @@
+{
+  "name": "La Navidad de Desi",
+  "short_name": "Navidad de Desi",
+  "lang": "es",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fff7f2",
+  "theme_color": "#fff7f2",
+  "icons": [
+    {
+      "src": "/gift.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

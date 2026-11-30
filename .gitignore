@@ -1,0 +1,9 @@
+node_modules/
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+wrangler.production.jsonc
+private/
+adviento-contenido-privado.json
+*.local.sql

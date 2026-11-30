@@ -1,1 +1,49 @@
 # La Navidad de Desi
+
+Calendario de adviento de diciembre de 2026 para Cloudflare Workers. Usa HTML, CSS y módulos JavaScript nativos para una interfaz táctil ligera, un Worker para autenticar y verificar las fechas, Static Assets para la interfaz y D1 para contenido privado y progreso. No requiere servicios adicionales.
+
+## Qué necesitas
+
+- Node.js 22 o superior.
+- Una cuenta de Cloudflare con Workers y D1.
+- El archivo privado `adviento-contenido-privado.json`, entregado aparte. Contiene las 24 experiencias. Déjalo fuera del checkout o en su carpeta ignorada `private/`.
+
+No subas ese JSON, los SQL generados ni las contraseñas a GitHub. El repositorio público contiene el motor y los recursos visuales genéricos.
+
+## Desarrollo en local
+
+Desde la carpeta del repositorio:
+
+```sh
+npm ci
+npm test
+npm run build
+npm run content:sql -- private/adviento-contenido-privado.json content.local.sql
+npx wrangler d1 migrations apply adviento --local
+npx wrangler d1 execute adviento --local --file content.local.sql
+npm run dev
+```
+
+Antes de iniciar el servidor, copia `.dev.vars.example` a `.dev.vars` y pon tu contraseña local en `ADVENT_PASSWORD`. Abre la URL que muestra Wrangler. Para probar cualquier día, añade `DEV_SIMULATION=local` y `DEV_NOW=2026-12-24T11:00:00+01:00` únicamente en `.dev.vars`. Usa un almacenamiento D1 local de pruebas. El reloj simulado solo aplica a peticiones locales por HTTP y el despliegue no incluye el archivo local de variables.
+
+## Despliegue en Cloudflare
+
+```sh
+npm ci
+npx wrangler login
+npx wrangler d1 create adviento
+node scripts/production.mjs UUID_DE_D1
+npx wrangler d1 migrations apply adviento --remote --config wrangler.production.jsonc
+npm run content:sql -- private/adviento-contenido-privado.json content.local.sql
+npx wrangler d1 execute adviento --remote --config wrangler.production.jsonc --file content.local.sql
+npm run deploy
+npx wrangler secret put ADVENT_PASSWORD --config wrangler.production.jsonc
+```
+
+Sustituye `UUID_DE_D1` por el `database_id` devuelto en el paso de creación. Cuando Wrangler solicite el valor del secreto, escribe la contraseña acordada. El acceso se habilita al guardar el secreto. Wrangler conserva el secreto en despliegues posteriores. El Worker debe quedar en HTTPS. Si quieres usar tu dominio, añade un **Custom Domain** desde **Workers & Pages → tu Worker → Settings → Domains & Routes**.
+
+## Editar las sorpresas
+
+Abre el JSON privado y busca su campo `day`. `title` e `intro` controlan el texto inicial. `game` configura la actividad. `ending`, `clues` y `reward` son contenido de finalización. Las pistas llevan el número de misterio en `id`. Mantén las 24 entradas ordenadas y vuelve a generar e importar el SQL. El importador actualiza el contenido conservando el progreso, las teorías y los cupones usados.
+
+El desbloqueo se calcula en el Worker en la zona Europe/Madrid. La sesión dura 45 días. El progreso es compartido entre los dispositivos que acceden con la contraseña, y D1 conserva los recuerdos y el canjeo de cada cupón. La interfaz recuerda en el dispositivo solo las preferencias de sonido.

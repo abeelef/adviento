@@ -1,0 +1,15 @@
+{
+  "name": "navidad-de-desi",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "node --test",
+    "build": "wrangler deploy --dry-run --outdir .wrangler/build",
+    "deploy": "wrangler deploy --config wrangler.production.jsonc",
+    "content:sql": "node scripts/content.mjs"
+  },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}
