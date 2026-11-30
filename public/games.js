@@ -8,7 +8,8 @@ const shuffled = (values) => {
 };
 
 export function playGame(host, game, day, complete, { node, button, art, sound }) {
-  const board = node('div');
+  const board = node('div', 'playfield');
+  board.dataset.game = game.skin ?? game.type;
   host.append(board);
   let stop = () => {};
   const finish = (value) => {
@@ -99,10 +100,8 @@ export function playGame(host, game, day, complete, { node, button, art, sound }
     const order = shuffled(indices(game.items));
     const placed = new Array(game.items.length).fill(null);
     let selected = null;
-    const wood = game.skin === 'table';
     function draw() {
-      slots.replaceChildren(...game.items.map((item, i) => button(placed[i] == null ?
-        (wood ? item : 'Hueco ' + (i + 1)) : game.items[placed[i]], () => {
+      slots.replaceChildren(...game.items.map((item, i) => button(item, () => {
         if (selected === null || placed[i] != null) return;
         if (selected !== i) { stat.textContent = 'Prueba en otro hueco.'; return; }
         placed[i] = selected;
@@ -110,8 +109,8 @@ export function playGame(host, game, day, complete, { node, button, art, sound }
         sound('open');
         draw();
         if (placed.every((value) => value != null)) submit(placed);
-      }, 'slot')));
-      pieces.replaceChildren(...order.filter((i) => !placed.includes(i)).map((i) => button(wood ? game.items[i] : (i + 1) + ' · ' + game.items[i], () => {
+      }, placed[i] == null ? 'slot ghost' : 'slot fitted')));
+      pieces.replaceChildren(...order.filter((i) => !placed.includes(i)).map((i) => button(game.items[i], () => {
         selected = i;
         draw();
       }, selected === i ? 'selected' : '')));
@@ -145,13 +144,27 @@ export function playGame(host, game, day, complete, { node, button, art, sound }
       step(event.key);
     };
     document.addEventListener('keydown', keydown);
+    let origin = null;
+    grid.addEventListener('pointerdown', (event) => {
+      origin = [event.clientX, event.clientY];
+      grid.setPointerCapture(event.pointerId);
+    });
+    grid.addEventListener('pointercancel', () => { origin = null; });
+    grid.addEventListener('pointermove', (event) => {
+      if (!origin) return;
+      const dx = event.clientX - origin[0], dy = event.clientY - origin[1];
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < grid.clientWidth / width * .65) return;
+      step(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : (dy > 0 ? 'ArrowDown' : 'ArrowUp'));
+      origin = [event.clientX, event.clientY];
+    });
+    grid.addEventListener('pointerup', () => { origin = null; });
     stop = () => document.removeEventListener('keydown', keydown);
     for (const [i, key] of Object.keys(steps).entries()) {
       const control = button(['←','↑','↓','→'][i], () => step(key));
       control.setAttribute('aria-label', ['Izquierda','Arriba','Abajo','Derecha'][i]);
       arrows.append(control);
     }
-    board.append(grid, arrows);
+    board.append(node('p', '', 'También puedes deslizar el dedo por el camino.'), grid, arrows);
     draw();
   } else if (game.type === 'nails') {
     const paint = ['#e397ac','#ad254d','#e0677d','#d5a35b','#a668a4','#f2caab'];
@@ -313,11 +326,18 @@ export function playGame(host, game, day, complete, { node, button, art, sound }
     board.append(arena, stat);
     update(0, game.count);
   } else if (game.skin === 'catch') {
-    const areas = node('div', 'lanes');
+    const areas = node('div', 'lanes candy-field');
     let player = 1, lane = 0, count = 0;
-    const controls = [0,1,2].map((at) => button('', () => { player = at; draw(); }));
+    const dog = art('floppy-happy', '');
+    dog.className = 'catcher';
+    const candy = node('span', 'falling-candy');
+    candy.setAttribute('aria-hidden', 'true');
+    const controls = [0,1,2].map((at) => button('', () => {
+      player = at;
+      dog.style.left = (at + .5) * 100 / 3 + '%';
+    }));
     const draw = () => controls.forEach((control, at) => {
-      control.textContent = (at === lane ? '✷' : '·') + (at === player ? ' 🐾' : '');
+      if (at === lane) control.append(candy);
       control.setAttribute('aria-label', ['Carril izquierdo','Carril central','Carril derecho'][at] + (at === lane ? ', chuche' : ''));
     });
     const timer = setInterval(() => {
@@ -331,7 +351,7 @@ export function playGame(host, game, day, complete, { node, button, art, sound }
       draw();
     }, 1400);
     stop = () => clearInterval(timer);
-    areas.append(...controls);
+    areas.append(...controls, dog);
     board.append(areas, stat);
     draw();
     update(0, game.count);
