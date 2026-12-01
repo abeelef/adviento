@@ -1,5 +1,6 @@
 import { playGame } from './games.js';
 import { sound, audioSettings } from './sound.js';
+import { request } from './api.js';
 
 const root = document.querySelector('#root');
 const dialog = document.querySelector('#modal');
@@ -33,12 +34,15 @@ function art(name, alt = '') {
 }
 
 async function api(path, body) {
-  const response = await fetch('/api' + path, body === undefined ? {} : {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  });
-  const result = await response.json();
-  if (!response.ok) throw Object.assign(new Error(result.error), { status: response.status });
-  return result;
+  try { return await request(path, body); }
+  catch (error) {
+    if (error.status === 401 && path !== '/auth/login') {
+      const expired = Boolean(calendar);
+      welcome();
+      if (expired) notify('Tu sesión ha caducado. Vuelve a entrar para continuar.');
+    }
+    throw error;
+  }
 }
 
 function notify(text) {
@@ -127,8 +131,7 @@ async function refresh(render = true) {
     measured = performance.now();
     if (render) home();
   } catch (error) {
-    if (error.status === 401) welcome();
-    else throw error;
+    if (error.status !== 401) throw error;
   }
 }
 
@@ -209,25 +212,34 @@ function renderDay(content, version, data) {
   const finish = async (answer) => {
     if (saving || version !== panelVersion) return;
     if (data.completed && answer == null) return;
+    const savedAnswer = structuredClone(answer);
     saving = true;
+    warning.replaceChildren();
     try {
       const editable = ['nails', 'choices', 'choice'].includes(data.game?.type);
-      const updated = data.completed && !editable ? data : await api(prefix + '/complete', { answer });
+      const updated = data.completed && !editable ? data : await api(prefix + '/complete', { answer: savedAnswer });
       if (version !== panelVersion) return;
       if (!data.completed) sound('win');
       const first = !data.completed;
       data = updated;
-      renderResult(result, data, first, answer);
+      renderResult(result, data, first, savedAnswer);
       if (!['letter', 'finale'].includes(data.layout)) result.scrollIntoView({ block: 'nearest' });
-      await refresh();
+      await refresh().catch((error) => notify('La sorpresa está guardada. ' + error.message));
+      if (version !== panelVersion) return;
       const completed = calendar?.days.filter((entry) => entry.status === 'complete').length;
       if (first && [6, 12, 18, 24].includes(completed)) result.append(node('p', 'confetti', '✦ ' + Math.round(completed / 24 * 100) + ' % del calendario ✦'));
-    } catch (error) { warning.textContent = error.message; }
+    } catch (error) {
+      if (version !== panelVersion) return;
+      warning.textContent = error.message;
+      if (!error.status || error.status >= 500 || error.status === 429 || error.retryable) {
+        warning.append(' ', button('Reintentar guardado', () => finish(savedAnswer)));
+      }
+    }
     finally { saving = false; }
   };
   const letter = data.layout === 'letter';
   content.replaceChildren(node('p', 'eyebrow', 'Diciembre · ' + data.day),
-    node('h2', '', data.title), letter ? null : node('p', 'story', data.intro), activity, warning, result);
+    node('h2', '', data.title), letter ? '' : node('p', 'story', data.intro), activity, warning, result);
   if (data.layout === 'night') {
     const skyline = art('skyline');
     skyline.className = 'skyline';

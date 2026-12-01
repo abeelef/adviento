@@ -7,3 +7,5 @@ wrangler.production.jsonc
 private/
 adviento-contenido-privado.json
 *.local.sql
+test-results/
+playwright-report/

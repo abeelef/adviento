@@ -26,6 +26,19 @@ npm run dev
 
 Antes de iniciar el servidor, copia `.dev.vars.example` a `.dev.vars` y pon tu contraseña local en `ADVENT_PASSWORD`. Abre la URL que muestra Wrangler. Para probar cualquier día, añade `DEV_SIMULATION=local` y `DEV_NOW=2026-12-24T11:00:00+01:00` únicamente en `.dev.vars`. Usa un almacenamiento D1 local de pruebas. El reloj simulado solo aplica a peticiones locales por HTTP y el despliegue no incluye el archivo local de variables.
 
+## Comprobar la interfaz
+
+```sh
+npx playwright install chromium
+npm run test:ui
+```
+
+Las pruebas abren Chromium con tamaños de escritorio y móvil, usan sorpresas ficticias y simulan respuestas de la API. Comprueban la recuperación de errores de conexión, el tiempo de espera, las sesiones caducadas y la reapertura de retos saltados. No necesitan el JSON privado, D1 ni credenciales de Cloudflare. Para usar un Chromium ya instalado, indica su ruta en `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+
+Si una petición tarda más de 15 segundos, la interfaz permite volver a intentarlo. El botón **Reintentar guardado** conserva la respuesta enviada mientras el panel permanece abierto; cerrar el panel o recargar la página descarta ese intento pendiente. El progreso que ya ha confirmado el servidor permanece guardado.
+
+GitHub Actions ejecuta las pruebas del Worker, las de interfaz y la compilación en cada pull request y en los cambios de `main`.
+
 ## Despliegue en Cloudflare
 
 ```sh

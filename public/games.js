@@ -169,7 +169,7 @@ export function playGame(host, game, day, complete, { node, button, art, sound }
   } else if (game.type === 'nails') {
     const paint = ['#e397ac','#ad254d','#e0677d','#d5a35b','#a668a4','#f2caab'];
     const decorations = ['', '✧', '♥', '★', '❄'];
-    const polish = day.answer?.map((row) => [...row]) ?? Array.from({ length: 5 }, () => [5, 0]);
+    const polish = Array.isArray(day.answer) ? day.answer.map((row) => [...row]) : Array.from({ length: 5 }, () => [5, 0]);
     let colour = 0;
     let decor = 0;
     const hand = node('div', 'hand');
