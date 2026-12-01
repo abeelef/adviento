@@ -8,6 +8,25 @@ const shuffled = (values) => {
 };
 
 export function playGame(host, game, day, complete, { node, button, art, sound }) {
+  const guides = {
+    memory: ['Parejas con cariño', 'Toca dos cartas y encuentra sus parejas. Si no coinciden, recuerda dónde estaban. Sin prisa.'],
+    maze: ['Un paseo con Floppy', 'Lleva las huellitas hasta el regalo. Desliza por el jardín o usa las flechas. Puedes volver sobre tus pasos.'],
+    nails: ['Tu pequeño salón', 'Elige un color y un detalle; después toca la uña que quieras pintar. Tu diseño, tus reglas.'],
+    sequence: ['Cada pieza en su sitio', 'Toca una pieza y después su hueco. Las que encajen se quedarán en dorado.'],
+    collection: ['Un pequeño descubrimiento', 'Toca cada elemento para descubrirlo. Puedes volver a tocarlo para leerlo otra vez.'],
+    choices: ['Aquí mandas tú', 'Elige lo que más te apetezca. Puedes revisar tus respuestas antes de guardarlas.'],
+    choice: ['Aquí mandas tú', 'Elige tu propuesta favorita y guárdala. Puedes cambiar de idea cuando quieras.'],
+    word: ['Una palabra abre la puerta', 'Lee la pista y escribe tu respuesta. Puedes probar tantas veces como quieras.'],
+    scratch: ['Un poquito de magia', 'Desliza el dedo para rascar las casillas, o tócalas una a una.'],
+    garden: ['Haz crecer tu jardín', 'Toca cada maceta para llenarla de flores. Una a una, a tu ritmo.'],
+    match: ['Tal para cual', 'Elige un elemento de la izquierda y busca su pareja a la derecha.'],
+    chase: ['Que no se escape el amor', 'Atrapa el corazón con un toque antes de que cambie de sitio. Cada acierto cuenta.'],
+    catch: ['Chuches para Floppy', 'Toca el carril por el que cae la chuche y espera a que llegue hasta Floppy.'],
+    expedition: ['Una pequeña expedición', 'Toca el camino con suministros y esquiva los obstáculos.'],
+    rhythm: ['A tu propio ritmo', 'Toca el pad iluminado. Si se te pasa, espera al siguiente: no pierdes lo conseguido.'],
+  };
+  const guide = guides[game.skin] ?? guides[game.type];
+  if (guide) host.append(node('aside', 'game-guide', node('p', 'eyebrow', 'Cómo se juega'), node('h3', '', guide[0]), node('p', '', guide[1])));
   const board = node('div', 'playfield');
   board.dataset.game = game.skin ?? game.type;
   host.append(board);
@@ -19,9 +38,15 @@ export function playGame(host, game, day, complete, { node, button, art, sound }
   const submit = (value) => board.append(button('Terminar', () => finish(value), 'primary'));
   const counted = () => submit(Array.from({ length: game.count }, (_, i) => i));
   const indices = (items) => items.map((_, i) => i);
-  const stat = node('p');
+  const stat = node('div', 'game-progress');
   stat.setAttribute('role', 'status');
-  const update = (n, total) => { stat.textContent = n + ' / ' + total; };
+  const update = (n, total) => {
+    const meter = node('progress');
+    meter.max = total;
+    meter.value = n;
+    meter.setAttribute('aria-hidden', 'true');
+    stat.replaceChildren(node('p', '', n + ' de ' + total + (n === total ? ' · ¡Lo tienes!' : ' · A tu ritmo')), meter);
+  };
 
   if (game.type === 'choices' || game.type === 'choice') {
     const questions = game.questions ?? [{ text: '¿Qué propones?', options: game.options }];
@@ -42,6 +67,7 @@ export function playGame(host, game, day, complete, { node, button, art, sound }
             draw();
           }
         }, values[index] === option ? 'primary' : 'option');
+        element.setAttribute('aria-pressed', String(values[index] === option));
         choices.append(element);
       });
       if (index) board.append(button('Anterior', () => { index--; draw(); }, 'link'));
@@ -123,20 +149,35 @@ export function playGame(host, game, day, complete, { node, button, art, sound }
     const flat = game.grid.join('');
     const path = [0];
     const grid = node('div', 'maze');
+    grid.style.gridTemplateColumns = `repeat(${width}, minmax(0, 1fr))`;
+    grid.setAttribute('aria-hidden', 'true');
     const arrows = node('div', 'directions');
+    let moves = 0;
+    let done;
     const steps = { ArrowLeft: -1, ArrowUp: -width, ArrowDown: width, ArrowRight: 1 };
     function draw() {
-      grid.replaceChildren(...[...flat].map((cell, index) => node('span', cell === '#' ? 'wall' : '',
-        index === path.at(-1) ? '🐾' : index === flat.length - 1 ? '◆' : path.includes(index) ? '·' : '')));
+      grid.replaceChildren(...[...flat].map((cell, index) => node('span', cell === '#' ? 'wall' : index === path.at(-1) ? 'current' : path.includes(index) ? 'visited' : '',
+        index === path.at(-1) ? '🐾' : index === flat.length - 1 ? '🎁' : path.includes(index) ? '·' : '')));
+      stat.textContent = path.at(-1) === flat.length - 1 ? '¡Floppy ha llegado! ' + moves + ' pasos.'
+        : moves + ' pasos · Fila ' + (Math.floor(path.at(-1) / width) + 1) + ', columna ' + (path.at(-1) % width + 1);
     }
     function step(key) {
       const n = path.at(-1);
       const next = n + steps[key];
-      if (n === flat.length - 1 || flat[next] !== '.' || (Math.abs(steps[key]) === 1 && Math.floor(n / width) !== Math.floor(next / width))) return;
+      if (n === flat.length - 1) return;
+      if (flat[next] !== '.' || (Math.abs(steps[key]) === 1 && Math.floor(n / width) !== Math.floor(next / width))) {
+        stat.textContent = 'Por ahí hay un seto. Prueba otro camino.';
+        return;
+      }
       if (path.includes(next)) path.splice(path.indexOf(next) + 1);
       else path.push(next);
+      moves++;
       draw();
-      if (next === flat.length - 1) submit(path);
+      if (next === flat.length - 1) {
+        sound('win');
+        done = button('Terminar', () => finish([...path]), 'primary');
+        board.append(done);
+      }
     }
     const keydown = (event) => {
       if (!(event.key in steps)) return;
@@ -164,7 +205,12 @@ export function playGame(host, game, day, complete, { node, button, art, sound }
       control.setAttribute('aria-label', ['Izquierda','Arriba','Abajo','Derecha'][i]);
       arrows.append(control);
     }
-    board.append(node('p', '', 'También puedes deslizar el dedo por el camino.'), grid, arrows);
+    board.append(grid, stat, arrows, button('Volver al inicio', () => {
+      path.splice(0, path.length, 0);
+      moves = 0;
+      done?.remove();
+      draw();
+    }, 'link'));
     draw();
   } else if (game.type === 'nails') {
     const paint = ['#e397ac','#ad254d','#e0677d','#d5a35b','#a668a4','#f2caab'];
@@ -173,7 +219,7 @@ export function playGame(host, game, day, complete, { node, button, art, sound }
     let colour = 0;
     let decor = 0;
     const hand = node('div', 'hand');
-    const palette = node('div', 'targets');
+    const palette = node('div', 'targets polish-palette');
     const extras = node('div', 'targets');
     const names = ['Rosa', 'Granate', 'Coral', 'Dorado', 'Malva', 'Natural'];
     function draw() {
@@ -183,10 +229,23 @@ export function playGame(host, game, day, complete, { node, button, art, sound }
         nail.setAttribute('aria-label', 'Uña ' + (i + 1));
         return nail;
       }));
-      palette.replaceChildren(...names.map((name, i) => button(name, () => { colour = i; draw(); }, colour === i ? 'selected' : '')));
-      extras.replaceChildren(...['Lisa','Brillo','Corazón','Estrella','Copo'].map((name, i) => button(name, () => { decor = i; draw(); }, decor === i ? 'selected' : '')));
+      palette.replaceChildren(...names.map((name, i) => {
+        const swatch = node('span', 'polish-swatch');
+        swatch.style.backgroundColor = paint[i];
+        swatch.setAttribute('aria-hidden', 'true');
+        const option = button([swatch, name], () => { colour = i; draw(); }, colour === i ? 'selected' : '');
+        option.setAttribute('aria-pressed', String(colour === i));
+        return option;
+      }));
+      extras.replaceChildren(...['Lisa','Brillo','Corazón','Estrella','Copo'].map((name, i) => {
+        const option = button(name, () => { decor = i; draw(); }, decor === i ? 'selected' : '');
+        option.setAttribute('aria-pressed', String(decor === i));
+        return option;
+      }));
     }
-    board.append(hand, palette, extras, button('Reiniciar', () => { polish.fill(null); for (let i = 0; i < 5; i++) polish[i] = [5, 0]; draw(); }, 'link'),
+    board.append(hand, node('p', 'eyebrow', '1 · Elige tu esmalte'), palette, node('p', 'eyebrow', '2 · Dale tu toque'), extras,
+      button('Pintar todas', () => { for (let i = 0; i < 5; i++) polish[i] = [colour, decor]; draw(); }),
+      button('Reiniciar', () => { for (let i = 0; i < 5; i++) polish[i] = [5, 0]; draw(); }, 'link'),
       button('Guardar diseño', () => complete(polish), 'primary'), button('Descargar imagen', () => {
         const canvas = node('canvas');
         canvas.width = 750;
@@ -219,34 +278,43 @@ export function playGame(host, game, day, complete, { node, button, art, sound }
     let first = null;
     let busy = false;
     let timer;
+    let attempts = 0;
+    const feedback = node('p', 'game-feedback', 'Cada pareja empieza con una primera carta.');
+    feedback.setAttribute('role', 'status');
     stop = () => clearTimeout(timer);
     const cards = deck.map((symbol, i) => button('✧', () => {
       if (busy || found.has(i) || first === i) return;
       cards[i].textContent = symbol;
       cards[i].setAttribute('aria-label', symbol);
-      if (first === null) { first = i; return; }
+      cards[i].classList.add('revealed');
+      if (first === null) { first = i; feedback.textContent = 'Ahora busca su pareja.'; return; }
+      attempts++;
       if (deck[first] === symbol) {
         found.add(first).add(i);
         cards[first].classList.add('found');
         cards[i].classList.add('found');
         first = null;
+        sound('open');
+        feedback.textContent = found.size === deck.length ? 'Todas juntas. ♥ ' + attempts + ' intentos, un recuerdo más.' : '¡Una pareja más! Llevas ' + attempts + ' intentos.';
         update(found.size / 2, game.count);
         if (found.size === deck.length) counted();
         return;
       }
       busy = true;
+      feedback.textContent = 'No eran pareja. Quédate con sus sitios y vuelve a probar.';
       timer = setTimeout(() => {
         for (const at of [first, i]) {
           cards[at].textContent = '✧';
           cards[at].setAttribute('aria-label', 'Carta ' + (at + 1));
+          cards[at].classList.remove('revealed');
         }
         busy = false;
         first = null;
-      }, 640);
+      }, 1000);
     }));
     cards.forEach((card, i) => card.setAttribute('aria-label', 'Carta ' + (i + 1)));
     grid.append(...cards);
-    board.append(grid, stat);
+    board.append(grid, stat, feedback);
     update(0, game.count);
   } else if (game.skin === 'match') {
     const left = node('div', 'choice');

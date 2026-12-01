@@ -9,7 +9,7 @@ export default defineConfig({
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {},
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+    { name: 'small-mobile', use: { ...devices['Pixel 7'], viewport: { width: 320, height: 740 } } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {

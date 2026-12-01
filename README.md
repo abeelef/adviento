@@ -2,6 +2,8 @@
 
 Calendario de adviento de diciembre de 2026 para Cloudflare Workers. Usa HTML, CSS y módulos JavaScript nativos para una interfaz táctil ligera, un Worker para autenticar y verificar las fechas, Static Assets para la interfaz y D1 para contenido privado y progreso. No requiere servicios adicionales.
 
+La experiencia está pensada para móvil: acceso al regalo de hoy, cartas en sobres con sello y retos con instrucciones y progreso. Memoria muestra las parejas e intentos; el laberinto permite reiniciar el recorrido; el salón de uñas incluye muestras de esmalte y una opción para pintar todas las uñas. Estos cambios usan el contenido privado existente y no requieren una migración ni volver a importarlo.
+
 ## Qué necesitas
 
 - Node.js 22 o superior.
@@ -33,7 +35,7 @@ npx playwright install chromium
 npm run test:ui
 ```
 
-Las pruebas abren Chromium con tamaños de escritorio y móvil, usan sorpresas ficticias y simulan respuestas de la API. Comprueban la recuperación de errores de conexión, el tiempo de espera, las sesiones caducadas y la reapertura de retos saltados. No necesitan el JSON privado, D1 ni credenciales de Cloudflare. Para usar un Chromium ya instalado, indica su ruta en `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+Las pruebas abren Chromium con dos tamaños de móvil (320 y 393 píxeles), usan sorpresas ficticias y simulan respuestas de la API. Comprueban los retos, la recuperación de errores de conexión, el tiempo de espera, las sesiones caducadas y la reapertura de retos saltados. No necesitan el JSON privado, D1 ni credenciales de Cloudflare. Para usar un Chromium ya instalado, indica su ruta en `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
 
 Si una petición tarda más de 15 segundos, la interfaz permite volver a intentarlo. El botón **Reintentar guardado** conserva la respuesta enviada mientras el panel permanece abierto; cerrar el panel o recargar la página descarta ese intento pendiente. El progreso que ya ha confirmado el servidor permanece guardado.
 

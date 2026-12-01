@@ -55,6 +55,7 @@ function showPanel(className = '') {
   disposeGame?.();
   disposeGame = null;
   dialog.className = className;
+  dialog.setAttribute('aria-label', 'La Navidad de Desi');
   const content = node('section');
   const close = button('×', () => dialog.close(), 'close');
   close.setAttribute('aria-label', 'Cerrar');
@@ -143,6 +144,15 @@ function home() {
     node('p', '', '24 días, 24 sorpresas y un novio que, sorprendentemente, se ha organizado con tiempo.'),
     node('nav', 'actions', button('Operación Navidad', openMysteries), button('Mis cupones', openRewards), button('Sonido', openAudio)));
   const count = calendar.days.filter((day) => day.status === 'complete').length;
+  const today = calendar.days.find((day) => day.day === calendar.current);
+  const featured = today ?? calendar.days.find((day) => ['available', 'open'].includes(day.status))
+    ?? calendar.days.findLast((day) => day.status === 'complete');
+  const spotlight = featured && featured.status !== 'locked' ? node('section', 'today-card',
+    node('div', 'today-copy', node('p', 'eyebrow', 'Diciembre · ' + featured.day),
+      node('h2', '', featured.status === 'complete' ? 'Un recuerdo para volver' : today ? 'Tu regalo de hoy' : 'Un regalo te espera'),
+      node('p', '', featured.status === 'complete' ? 'Lo bonito también se puede vivir otra vez.' : 'Un ratito para ti. Floppy ya ha preparado el lazo.'),
+      button(featured.status === 'complete' ? 'Volver al día ' + featured.day : today ? 'Abrir el regalo de hoy' : 'Abrir el día ' + featured.day,
+        () => openDay(featured), 'primary')), art(featured.status === 'complete' ? 'floppy-happy' : 'gift')) : null;
   const progress = node('progress', 'progress', count + ' de 24');
   progress.max = 24;
   progress.value = count;
@@ -168,8 +178,10 @@ function home() {
     portrait.src = '/floppy-' + ['watch', 'happy', 'reindeer', 'guard'][pokes % 4] + '.svg';
     mascot.animate?.([{ transform: 'rotate(-6deg)' }, { transform: 'rotate(6deg)' }, { transform: 'none' }], { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 260 });
   });
-  root.replaceChildren(hero, status, grid, node('aside', 'mascot', mascot, message), node('footer', 'fine',
-    button('Cerrar sesión', async () => { try { await api('/auth/logout', {}); welcome(); } catch (error) { notify(error.message); } }, 'link')));
+  root.replaceChildren(...[hero, spotlight, status,
+    node('div', 'calendar-heading', node('h2', '', 'Tu pequeño diciembre'), node('p', '', 'Cada ventanita guarda un momento.')),
+    grid, node('aside', 'mascot', mascot, message), node('footer', 'fine',
+    button('Cerrar sesión', async () => { try { await api('/auth/logout', {}); welcome(); } catch (error) { notify(error.message); } }, 'link'))].filter(Boolean));
 }
 
 async function openDay(day) {
@@ -193,15 +205,23 @@ async function openDay(day) {
 }
 
 function envelope(text, after = () => {}) {
-  const holder = node('div', '');
-  holder.append(button('✉  Abrir el sobre', () => {
-    holder.replaceChildren(node('div', 'story letter', text));
+  const holder = node('div', 'envelope-holder');
+  const seal = node('span', 'wax-seal', '♥');
+  seal.setAttribute('aria-hidden', 'true');
+  const open = button([node('span', 'envelope-to', 'Para Desi'), seal, node('span', 'envelope-prompt', 'Abrir el sobre')], () => {
+    const letter = node('div', 'story letter', text);
+    letter.tabIndex = -1;
+    holder.replaceChildren(letter);
+    letter.focus({ preventScroll: true });
     after();
-  }, 'primary'));
+  }, 'envelope');
+  open.setAttribute('aria-label', 'Abrir el sobre');
+  holder.append(open);
   return holder;
 }
 
 function renderDay(content, version, data) {
+  dialog.setAttribute('aria-label', data.title);
   const prefix = '/calendar/' + data.day;
   content.className = data.layout === 'night' || data.layout === 'finale' ? data.layout : '';
   const activity = node('div');

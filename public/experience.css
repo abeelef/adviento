@@ -1,0 +1,96 @@
+/* A pocket-sized Christmas: touch controls, keepsakes and little rituals. */
+.hero { padding: 28px 18px 90px; }
+.hero h1 { font-size: clamp(2.8rem, 12vw, 4rem); max-width: 9ch; }
+.hero p:not(.eyebrow) { font-size: .92rem; max-width: 31ch; }
+.hero nav { gap: 6px; }
+.hero nav .pill { font-size: .82rem; padding-inline: 12px; }
+.today-card {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 64px;
+  align-items: center; gap: 10px; max-width: 620px; margin: -47px auto 22px;
+  padding: 22px 18px; border: 1px solid #dcb89a; border-radius: 20px;
+  background: #fffaf1; box-shadow: 0 8px 26px #682e4418;
+}
+.today-card::before { content: ''; position: absolute; inset: 5px; border: 1px solid #ecd7be; border-radius: 15px; pointer-events: none; }
+.today-card h2 { font-size: 1.8rem; line-height: 1.1; }
+.today-card p:not(.eyebrow) { font-size: .9rem; }
+.today-card .eyebrow { margin-top: 0; }
+.today-card .primary { margin-top: 7px; padding: 11px 15px; font-size: .9rem; }
+.today-card img { width: 100%; filter: drop-shadow(0 5px 5px #80354d20); }
+.status { border: 0; margin: 8px auto 20px; padding: 0 7px; font-size: .84rem; }
+.status .progress { height: 7px; }
+.calendar-heading { max-width: 850px; margin: 0 auto 15px; text-align: center; }
+.calendar-heading h2 { font-size: 1.75rem; }
+.calendar-heading p { color: #795469; font-size: .85rem; margin-top: 5px; }
+.grid { gap: 9px; }
+.grid .day.complete { background-color: #efc7c9; }
+.grid .day.complete span { color: #8c3458; }
+body:has(dialog[open]) { overflow: hidden; }
+dialog {
+  width: min(100%, 520px); max-height: 92dvh; margin: auto auto 0; padding: 20px 20px max(26px, env(safe-area-inset-bottom));
+  border: 1px solid #cba688; border-radius: 28px 28px 0 0;
+  background: #fff9f2; box-shadow: 0 -12px 60px #2c132c44;
+}
+dialog > section > h2 { font-size: clamp(1.9rem, 8vw, 2.7rem); padding-right: 35px; overflow-wrap: anywhere; }
+dialog .close { top: 0; margin: -5px -5px 0 4px; background: #fffaf5f5; }
+dialog > section > .story { line-height: 1.65; }
+dialog .night, dialog .finale { padding: 18px 12px; }
+.envelope-holder { margin: 24px 0 12px; }
+.envelope {
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  isolation: isolate; position: relative; width: 100%; min-height: 230px; padding: 25px 20px 22px;
+  border: 1px solid #cdab86; border-radius: 8px 8px 16px 16px; overflow: hidden;
+  color: #6b3b4e; background: linear-gradient(145deg, #f3dec1, #fff4e3 60%);
+  box-shadow: 0 9px 18px #52263815, inset 0 0 0 5px #fff9ee66;
+}
+.envelope::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #fffaef; clip-path: polygon(0 0, 100% 0, 50% 63%); }
+.envelope-to { font: italic 1.75rem Georgia, serif; }
+.wax-seal { display: grid; place-items: center; width: 57px; height: 57px; border: 4px double #c57c8d; border-radius: 50%; background: #823954; color: #ffe4c5; box-shadow: 0 4px 7px #52263835; font-size: 1.45rem; }
+.envelope-prompt { font-size: .87rem; font-weight: 650; letter-spacing: .04em; }
+.letter { padding: 24px 19px; font-size: 1.1rem; line-height: 1.85; overflow-wrap: anywhere; }
+.game-guide { margin: 20px 0 12px; padding: 15px 16px; background: #f5ecde; border: 1px solid #e8d7bf; border-radius: 4px 16px 16px 16px; color: #613b4a; }
+.game-guide .eyebrow { font-size: .65rem; margin: 0 0 7px; color: #805c37; }
+.game-guide h3 { font: 1.3rem/1.2 Georgia, serif; letter-spacing: -.025em; }
+.game-guide p:last-child { margin-bottom: 0; font-size: .88rem; line-height: 1.6; }
+.playfield { margin-top: 16px; }
+.playfield > .primary { display: block; width: 100%; margin-top: 16px; min-height: 48px; }
+.game-progress { margin: 16px 0; font-size: .85rem; }
+.game-progress p { margin: 0 0 5px; }
+.game-progress progress { display: block; width: 100%; height: 7px; border: 0; border-radius: 10px; overflow: hidden; accent-color: #956142; }
+.game-progress progress::-webkit-progress-bar { background: #e9d8c5; }
+.game-progress progress::-webkit-progress-value { background: #956142; border-radius: 10px; transition: width .2s ease; }
+.game-feedback { min-height: 3em; font-size: .86rem; line-height: 1.5; color: #795469; text-align: center; }
+.playfield[data-game=memory] .gamegrid { gap: 9px; }
+.playfield[data-game=memory] .gamegrid button { aspect-ratio: .85; min-height: 58px; border-radius: 11px; font-size: 1.5rem; transition: background .2s, transform .2s; }
+.playfield[data-game=memory] .gamegrid .revealed { background: #fff8eb; color: #793d58; transform: translateY(-2px); }
+.playfield[data-game=memory] .gamegrid .found { background: #eee5c8; border-color: #8a965c; box-shadow: 0 2px 6px #38534815; }
+.playfield .maze .current { background: #fff7cf; box-shadow: inset 0 0 0 2px #ad7548; }
+.playfield .maze .visited { background: #e1d7b6; color: #725333; font-size: 1.6rem; }
+.directions { display: grid; grid-template-columns: repeat(3, 54px); grid-template-rows: repeat(2, 50px); justify-content: center; gap: 6px; margin: 14px auto; }
+.directions button { min-width: 0; margin: 0; border-radius: 15px; font-size: 1.3rem; background: #fff5e3; border-color: #bb9771; box-shadow: 0 3px 0 #ddc6a9; }
+.directions button:nth-child(1) { grid-area: 2 / 1; }
+.directions button:nth-child(2) { grid-area: 1 / 2; }
+.directions button:nth-child(3) { grid-area: 2 / 2; }
+.directions button:nth-child(4) { grid-area: 2 / 3; }
+.playfield[data-game=maze] > .link { display: block; margin: auto; font-size: .88rem; }
+.hand { padding: 24px 12px 22px; background: radial-gradient(ellipse at bottom, #f3d9d4, #fff3e7); border: 1px solid #ead3c2; border-radius: 70px 70px 24px 24px; gap: 7px; margin-bottom: 24px; }
+.hand button { height: 80px; box-shadow: inset 3px 0 0 #ffffff60, 0 5px 9px #80354d20; font-size: 1.35rem; }
+.hand button:nth-child(2), .hand button:nth-child(4) { height: 95px; }
+.hand button:nth-child(3) { height: 104px; }
+.polish-palette button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 4px; font-size: .8rem; }
+.polish-swatch { display: block; width: 27px; height: 27px; border: 1px solid #52263840; border-radius: 50%; box-shadow: inset 2px 2px 0 #ffffff70; }
+.playfield[data-game=nails] .targets button { border-radius: 13px; }
+.playfield[data-game=nails] > .pill, .playfield[data-game=nails] > .link { font-size: .88rem; }
+.night .eyebrow, .finale .eyebrow { color: #ffe0ac; }
+.night .game-guide .eyebrow, .finale .game-guide .eyebrow { color: #805c37; }
+.night .game-feedback, .finale .game-feedback { color: #f4d8e6; }
+@media (max-width: 350px) {
+  main { padding-inline: 12px; }
+  .hero { margin-inline: -12px; }
+  .today-card { grid-template-columns: minmax(0, 1fr) 48px; padding-inline: 14px; }
+  .today-card h2 { font-size: 1.6rem; }
+  dialog { padding-inline: 15px; }
+  .grid { padding: 9px; gap: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .playfield *, .game-progress progress::-webkit-progress-value { transition: none; }
+}
