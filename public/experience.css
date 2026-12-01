@@ -83,6 +83,17 @@ dialog .night, dialog .finale { padding: 18px 12px; }
 .night .eyebrow, .finale .eyebrow { color: #ffe0ac; }
 .night .game-guide .eyebrow, .finale .game-guide .eyebrow { color: #805c37; }
 .night .game-feedback, .finale .game-feedback { color: #f4d8e6; }
+.music-card { color: #522638; }
+.music-links { display: grid; gap: 10px; list-style: none; padding: 0; margin: 16px 0 0; }
+.music-links li { min-width: 0; }
+.music-links a {
+  display: flex; align-items: center; min-height: 48px; padding: 12px 14px;
+  border: 1px solid #c997a8; border-radius: 12px; background: #fffaf1;
+  color: #71344d; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.music-links a:focus-visible { outline: 3px solid #995a14; outline-offset: 3px; }
+.music-links a:active { background: #f5e4d3; }
 @media (max-width: 350px) {
   main { padding-inline: 12px; }
   .hero { margin-inline: -12px; }

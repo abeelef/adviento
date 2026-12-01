@@ -296,7 +296,7 @@ function renderDay(content, version, data) {
   } else if (!data.completed) activity.append(button('Guardar mi cupón', () => finish(null), 'primary'));
   if (data.completed) renderResult(result, data, false, data.answer);
   if (Array.isArray(data.tracks)) {
-    const tracks = node('ul');
+    const tracks = node('ul', 'music-links');
     for (const track of data.tracks) {
       let url;
       try { url = new URL(track.url); } catch { continue; }
@@ -305,7 +305,7 @@ function renderDay(content, version, data) {
       link.href = url.href;
       tracks.append(node('li', '', link));
     }
-    if (tracks.childElementCount) content.append(node('aside', 'file', node('h3', '', 'Ponle música'), tracks));
+    if (tracks.childElementCount) content.append(node('aside', 'file music-card', node('h3', '', 'Ponle música'), tracks));
   }
 }
 
