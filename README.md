@@ -43,6 +43,21 @@ GitHub Actions ejecuta las pruebas del Worker, las de interfaz y la compilación
 
 ## Despliegue en Cloudflare
 
+Para actualizar un despliegue existente, desde tu checkout con `wrangler.production.jsonc` ya configurado:
+
+```sh
+git switch main
+git pull --ff-only origin main
+npm ci
+npm test
+npm run build
+npm run deploy
+```
+
+Si Wrangler solicita autenticación, ejecuta `npx wrangler login` y repite `npm run deploy`. La actualización del horario no requiere crear otra base de datos, aplicar migraciones, reimportar contenido ni cambiar la contraseña. Si te falta `wrangler.production.jsonc`, regénéralo con `node scripts/production.mjs UUID_DE_TU_D1_EXISTENTE`, usando el identificador de tu base de datos actual.
+
+Para el primer despliegue:
+
 ```sh
 npm ci
 npx wrangler login
@@ -61,4 +76,6 @@ Sustituye `UUID_DE_D1` por el `database_id` devuelto en el paso de creación. Cu
 
 Abre el JSON privado y busca su campo `day`. `title` e `intro` controlan el texto inicial. `game` configura la actividad. `ending`, `clues` y `reward` son contenido de finalización. Las pistas llevan el número de misterio en `id`. Mantén las 24 entradas ordenadas y vuelve a generar e importar el SQL. El importador actualiza el contenido conservando el progreso, las teorías y los cupones usados.
 
-El desbloqueo se calcula en el Worker en la zona Europe/Madrid. La sesión dura 45 días. El progreso es compartido entre los dispositivos que acceden con la contraseña, y D1 conserva los recuerdos y el canjeo de cada cupón. La interfaz recuerda en el dispositivo solo las preferencias de sonido.
+Cada regalo se desbloquea a las **22:00 del día anterior, en Europe/Madrid**: el día 3 se abre el 2 de diciembre a las 22:00; el día 1, el 30 de noviembre a las 22:00; y el día 24, el 23 de diciembre a las 22:00. El Worker comprueba este horario y la cuenta atrás lo utiliza. Durante esas dos horas, la portada destaca «Tu regalo de mañana»; la fecha visible sigue siendo la real. Los regalos ya abiertos siguen disponibles.
+
+La sesión dura 45 días. El progreso es compartido entre los dispositivos que acceden con la contraseña, y D1 conserva los recuerdos y el canjeo de cada cupón. La interfaz recuerda en el dispositivo solo las preferencias de sonido.

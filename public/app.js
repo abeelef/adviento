@@ -5,6 +5,7 @@ import { request } from './api.js';
 const root = document.querySelector('#root');
 const dialog = document.querySelector('#modal');
 const toast = document.querySelector('#toast');
+const madridDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' });
 const mysteries = ['El visitante misterioso', 'Lo que nunca se marchita', 'Una noche especial'];
 const blocked = ['Paciencia, Desi.', 'Floppy tiene órdenes de no dejarte pasar.', 'Ni con el poder de los titanes puedes abrir esto todavía.', 'Los regalos no se consiguen haciendo trampas.', 'El departamento de novios responsables ha bloqueado este acceso.', 'La curiosidad mató al gato, pero Floppy está perfectamente.'];
 const wrong = ['Floppy sospecha de ti.', 'Acceso denegado por el Cuerpo de Exploración.', 'Ni Eren ha conseguido entrar.', 'Esa contraseña ha sido más rechazada que mi primer beso.', 'Vuelve a intentarlo, infiltrada.'];
@@ -114,7 +115,8 @@ function countdown(at) {
 function tick() {
   if (!calendar) return;
   document.querySelectorAll('[data-countdown]').forEach((item) => { item.textContent = countdown(Number(item.dataset.countdown)); });
-  if (calendar.next && calendar.now + performance.now() - measured >= calendar.next && !tick.pending) {
+  const now = calendar.now + performance.now() - measured;
+  if (((calendar.next && now >= calendar.next) || madridDate.format(now) !== madridDate.format(calendar.now)) && !tick.pending) {
     tick.pending = true;
     refresh().catch(() => {}).finally(() => { setTimeout(() => { tick.pending = false; }, 2500); });
   }
@@ -144,14 +146,15 @@ function home() {
     node('p', '', '24 días, 24 sorpresas y un novio que, sorprendentemente, se ha organizado con tiempo.'),
     node('nav', 'actions', button('Operación Navidad', openMysteries), button('Mis cupones', openRewards), button('Sonido', openAudio)));
   const count = calendar.days.filter((day) => day.status === 'complete').length;
-  const today = calendar.days.find((day) => day.day === calendar.current);
+  const early = calendar.available === (calendar.current ?? 0) + 1;
+  const today = calendar.days.find((day) => day.day === (early ? calendar.available : calendar.current));
   const featured = today ?? calendar.days.find((day) => ['available', 'open'].includes(day.status))
     ?? calendar.days.findLast((day) => day.status === 'complete');
   const spotlight = featured && featured.status !== 'locked' ? node('section', 'today-card',
     node('div', 'today-copy', node('p', 'eyebrow', 'Diciembre · ' + featured.day),
-      node('h2', '', featured.status === 'complete' ? 'Un recuerdo para volver' : today ? 'Tu regalo de hoy' : 'Un regalo te espera'),
+      node('h2', '', featured.status === 'complete' ? 'Un recuerdo para volver' : early ? 'Tu regalo de mañana' : today ? 'Tu regalo de hoy' : 'Un regalo te espera'),
       node('p', '', featured.status === 'complete' ? 'Lo bonito también se puede vivir otra vez.' : 'Un ratito para ti. Floppy ya ha preparado el lazo.'),
-      button(featured.status === 'complete' ? 'Volver al día ' + featured.day : today ? 'Abrir el regalo de hoy' : 'Abrir el día ' + featured.day,
+      button(featured.status === 'complete' ? 'Volver al día ' + featured.day : early ? 'Abrir el regalo del día ' + featured.day : today ? 'Abrir el regalo de hoy' : 'Abrir el día ' + featured.day,
         () => openDay(featured), 'primary')), art(featured.status === 'complete' ? 'floppy-happy' : 'gift')) : null;
   const progress = node('progress', 'progress', count + ' de 24');
   progress.max = 24;

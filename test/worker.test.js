@@ -27,6 +27,7 @@ function setup() {
   const insert = db.prepare('INSERT INTO content VALUES (?, ?)');
   insert.run(1, JSON.stringify({ title: 'Visible', intro:'Regalo', clues:[{id:1,text:'pista'}], reward: {title:'Cupón'} }));
   insert.run(2, JSON.stringify({ title: secret, intro:secret }));
+  insert.run(3, JSON.stringify({ title: 'Regalo del día 3', intro: 'Ya puedes abrirlo.' }));
   const origin = 'http://localhost';
   const client = () => {
     let cookie;
@@ -99,4 +100,30 @@ test('acota los intentos y emite una cookie Secure en HTTPS', async () => {
   assert.match(secure.headers.get('Set-Cookie'), /; Secure$/);
   for (let i = 0; i < 7; i++) assert.equal((await api('/auth/login', {password:'wrong'})).status, 401);
   assert.equal((await api('/auth/login', {password:'test-secret'})).status, 429);
+});
+
+test('abre y guarda el regalo 3 desde el día 2 a las 22:00, pero no antes', async () => {
+  const { client, env } = setup();
+  const api = client();
+  await api('/auth/login', { password: 'test-secret' });
+  env.DEV_NOW = '2026-12-02T21:59:59.999+01:00';
+  const before = await (await api('/calendar')).json();
+  assert.equal(before.days[2].status, 'locked');
+  assert.equal(before.next, Date.parse('2026-12-02T22:00:00+01:00'));
+  for (const [path, body] of [['/calendar/3'], ['/calendar/3/open', {}], ['/calendar/3/complete', {}]]) {
+    assert.equal((await api(path, body)).status, 423);
+  }
+  env.DEV_NOW = '2026-12-02T22:00:00+01:00';
+  const after = await (await api('/calendar')).json();
+  assert.equal(after.current, 2);
+  assert.equal(after.days[2].status, 'available');
+  assert.equal(after.days[2].at, before.next);
+  assert.equal(after.days[3].status, 'locked');
+  assert.equal((await api('/calendar/3/open', {})).status, 200);
+  assert.equal((await (await api('/calendar/3/complete', {})).json()).completed, true);
+  env.DEV_NOW = '2026-12-03T00:00:00+01:00';
+  const midnight = await (await api('/calendar')).json();
+  assert.equal(midnight.days[2].status, 'complete');
+  assert.equal(midnight.available, 3);
+  assert.equal(midnight.current, 3);
 });

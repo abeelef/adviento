@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { openDay } from './fixtures.mjs';
 import { validResult } from '../worker/index.js';
+import { calendarAt, unlockTime } from '../worker/calendar.js';
 
 async function fitsMobile(page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -102,11 +103,45 @@ test('la manicura pinta todas las uñas y admite un detalle diferente en cada un
 test('antes de diciembre no muestra un acceso a regalos futuros', async ({ page }) => {
   // Start directly at home with a calendar that has no unlocked days.
   await page.route('**/api/calendar', (route) => route.fulfill({ json: {
-    now: Date.parse('2026-11-30T12:00:00Z'), current: null, available: 0, next: Date.parse('2026-11-30T23:00:00Z'),
-    days: Array.from({ length: 24 }, (_, i) => ({ day: i + 1, at: Date.parse('2026-11-30T23:00:00Z') + i * 86400000, status: 'locked' })),
+    now: Date.parse('2026-11-30T12:00:00Z'), current: null, available: 0, next: unlockTime(1),
+    days: Array.from({ length: 24 }, (_, i) => ({ day: i + 1, at: unlockTime(i + 1), status: 'locked' })),
   } }));
   await page.goto('/');
   await expect(page.getByRole('button', { name: /^Día 1,/ })).toBeVisible();
   await expect(page.locator('.today-card')).toHaveCount(0);
   await fitsMobile(page);
 });
+
+for (const scenario of [
+  { name: 'a las 22:00 destaca y abre el regalo de mañana', start: '2026-12-02T21:59:59+01:00', end: '2026-12-02T22:00:00+01:00', before: 'Tu regalo de hoy', after: 'Tu regalo de mañana', date: '2 de diciembre', action: 'Abrir el regalo del día 3' },
+  { name: 'a medianoche cambia la fecha sin adelantar otro regalo', start: '2026-12-02T23:59:59+01:00', end: '2026-12-03T00:00:00+01:00', before: 'Tu regalo de mañana', after: 'Tu regalo de hoy', date: '3 de diciembre', action: 'Abrir el regalo de hoy' },
+]) {
+  test(scenario.name, async ({ page }) => {
+    let now = Date.parse(scenario.start);
+    await page.clock.install({ time: new Date(now) });
+    await page.addInitScript(() => {
+      localStorage.setItem('desi-music', 'false');
+      localStorage.setItem('desi-effects', 'false');
+    });
+    await page.route('**/api/**', (route) => {
+      if (new URL(route.request().url()).pathname === '/api/calendar/3/open') {
+        return route.fulfill({ json: { day: 3, title: 'El regalo del día 3', layout: 'letter', intro: 'Ya puedes abrirlo.', completed: false } });
+      }
+      const calendar = calendarAt(now);
+      return route.fulfill({ json: { ...calendar,
+        days: Array.from({ length: 24 }, (_, i) => ({ day: i + 1, at: unlockTime(i + 1), status: i < calendar.available ? 'available' : 'locked' })),
+      } });
+    });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: scenario.before, exact: true })).toBeVisible();
+    now = Date.parse(scenario.end);
+    await page.clock.fastForward(1100);
+    await expect(page.getByRole('heading', { name: scenario.after, exact: true })).toBeVisible();
+    await expect(page.locator('.status .eyebrow')).toHaveText(scenario.date);
+    await expect(page.getByRole('button', { name: 'Día 3, disponible', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Día 4, bloqueado', exact: true })).toBeVisible();
+    await expect(page.locator('.status [data-countdown]')).toHaveAttribute('data-countdown', String(Date.parse('2026-12-03T22:00:00+01:00')));
+    await page.getByRole('button', { name: scenario.action, exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'El regalo del día 3', exact: true })).toBeVisible();
+  });
+}
